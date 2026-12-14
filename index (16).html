@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --navy:#1F3864; --ink:#1d2330; --mut:#6b7280; --line:#d9dee7; --bg:#f6f7fa; --yel:#fff8e1; --grn:#2e7d32; --red:#c62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); font-size:14px; }
+  header { background:var(--navy); color:#fff; padding:14px 18px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; font-size:12px; opacity:.8; }
+  main { max-width:920px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--navy); }
+  label { display:block; font-size:12px; font-weight:bold; color:var(--mut); margin:8px 0 4px; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  textarea { resize:vertical; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:0 12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1px solid var(--line); border-radius:16px; padding:5px 11px; cursor:pointer; user-select:none; background:#fff; font-size:13px; }
+  .chip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; font-weight:bold; }
+  .primary { background:var(--grn); color:#fff; }
+  .ghost { background:#e8ebf2; color:var(--ink); }
+  .danger { background:none; color:var(--red); padding:4px 8px; font-size:12px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .msg { font-size:13px; margin-top:10px; }
+  .msg.err { color:var(--red); } .msg.ok { color:var(--grn); }
+  .muted { color:var(--mut); font-size:12px; }
+  .task { border:1px solid var(--line); border-left:4px solid var(--navy); border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#fff; }
+  .task.off { opacity:.45; border-left-color:#bbb; }
+  .task-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .task-head b { color:var(--navy); }
+  .est { font-size:11px; background:var(--yel); border:1px solid #f0d58a; border-radius:10px; padding:1px 7px; margin-left:6px; }
+  .tbd { border-color:var(--red) !important; background:#fff5f5; }
+  ul.disc { margin:6px 0 0 18px; padding:0; }
+  .hidden { display:none; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid #ccc; border-top-color:var(--navy); border-radius:50%; animation:sp 1s linear infinite; vertical-align:middle; margin-right:6px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .big { font-size:28px; font-weight:bold; color:var(--grn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeting AI</h1>
+  <p>Transcript daalo &rarr; AI kaam nikaalega &rarr; check karo &rarr; sheet mein save</p>
+</header>
+<main>
+
+<!-- STEP 1 -->
+<section id="step1">
+  <div class="card">
+    <h2>1. Meeting ki details</h2>
+    <div class="grid">
+      <div><label>Date *</label><input type="date" id="mDate"></div>
+      <div><label>Meeting Type</label><select id="mType"></select></div>
+      <div><label>Medium</label><select id="mMedium"></select></div>
+    </div>
+    <label>Kaun-kaun tha meeting mein? (tap karke chuno)</label>
+    <div class="chips" id="persons"></div>
+    <div class="grid">
+      <div><label>Audio link (optional)</label><input id="mAudio" placeholder="Drive link"></div>
+      <div><label>MOM link (optional)</label><input id="mMom" placeholder="Doc link"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>2. Transcript</h2>
+    <label>.txt file chuno (ek se zyada hissa ho to sab ek saath chuno) ya neeche paste karo</label>
+    <input type="file" id="files" accept=".txt,text/plain" multiple>
+    <label>Transcript *</label>
+    <textarea id="transcript" rows="12" placeholder="Yahan transcript paste karo..."></textarea>
+    <div class="muted" id="count">0 characters</div>
+    <div class="row">
+      <button class="primary" id="btnAnalyze" onclick="analyze()">AI se analyse karo</button>
+      <span class="msg" id="msg1"></span>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 2 -->
+<section id="step2" class="hidden">
+  <div class="card">
+    <h2>3. Check karo</h2>
+    <label>Meeting title</label>
+    <input id="rTitle">
+    <label>Summary</label>
+    <textarea id="rSummary" rows="4"></textarea>
+    <label>Topics</label>
+    <input id="rTopics">
+  </div>
+  <div class="card">
+    <div class="task-head"><h2 id="taskCount">Kaam</h2><button class="ghost" onclick="addTask()">+ Kaam jodo</button></div>
+    <p class="muted">Jo kaam nahi chahiye uska tick hatao. Laal box = owner tay nahi (TBD) &mdash; sahi naam chuno. Peela tag = deadline AI ne andaze se rakhi.</p>
+    <div id="tasks"></div>
+  </div>
+  <div class="card" id="discCard">
+    <h2>Discussion points (kisi ko assign nahi)</h2>
+    <ul class="disc" id="disc"></ul>
+  </div>
+  <div class="row">
+    <button class="ghost" onclick="show(1)">&larr; Wapas</button>
+    <button class="primary" id="btnSave" onclick="save()">Sheet mein save karo</button>
+    <span class="msg" id="msg2"></span>
+  </div>
+</section>
+
+<!-- STEP 3 -->
+<section id="step3" class="hidden">
+  <div class="card" style="text-align:center">
+    <div class="big" id="doneBig"></div>
+    <p id="doneText"></p>
+    <p class="muted">Saare kaam ab sabki My Plate mein dikh rahe hain. Accept ya Objection My_Plate se hoga.</p>
+    <button class="primary" onclick="reset()">Nayi meeting</button>
+  </div>
+</section>
+
+</main>
+<script>
+/* ===== GitHub Pages par: Apps Script Web App ka /exec URL yahan daalo. (Apps Script ke andar chalne par yeh use nahi hota) ===== */
+const API_URL = 'PASTE_WEB_APP_EXEC_URL_HERE';
+
+const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function call(fn, arg) {
+  if (IN_GAS) {
+    return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](arg));
+  }
+  if (!API_URL || API_URL.indexOf('PASTE_') === 0) return Promise.reject(new Error('index.html mein API_URL set nahi hai.'));
+  let pin = store.get('mai_pin');
+  if (!pin) { pin = prompt('Meeting AI ka access PIN daalo') || ''; if (!pin) return Promise.reject(new Error('PIN ke bina nahi chalega.')); store.set('mai_pin', pin); }
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                          body: JSON.stringify({ action: fn, pin: pin, data: arg || {} }) })
+    .then(r => r.json())
+    .then(j => {
+      if (j.ok) return j.result;
+      if (j.error === 'PIN') { store.del('mai_pin'); alert('PIN galat hai. Dobara daalo.'); return call(fn, arg); }
+      throw new Error(j.error);
+    });
+}
+
+let CFG = null, RESULT = null, TASKS = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function show(n) { [1,2,3].forEach(i => $('step' + i).classList.toggle('hidden', i !== n)); window.scrollTo(0,0); }
+function opts(list, val, blank) {
+  return (blank ? '<option value=""></option>' : '') +
+    list.map(v => '<option' + (v === val ? ' selected' : '') + '>' + esc(v) + '</option>').join('') +
+    (val && list.indexOf(val) < 0 ? '<option selected>' + esc(val) + '</option>' : '');
+}
+
+function init(cfg) {
+  CFG = cfg;
+  $('mDate').value = cfg.today;
+  $('mType').innerHTML = opts(cfg['Meeting Type'], cfg['Meeting Type'][0]);
+  $('mMedium').innerHTML = opts(cfg['Medium'], cfg['Medium'][0]);
+  $('persons').innerHTML = cfg['People'].filter(p => p !== 'TBD')
+    .map(p => '<span class="chip" onclick="this.classList.toggle(\'on\')">' + esc(p) + '</span>').join('');
+}
+
+$('transcript').addEventListener('input', () => $('count').textContent = $('transcript').value.length.toLocaleString() + ' characters');
+$('files').addEventListener('change', async e => {
+  const files = Array.from(e.target.files).sort((a, b) => a.name.localeCompare(b.name));
+  const parts = await Promise.all(files.map(f => f.text()));
+  $('transcript').value = parts.join('\n\n');
+  $('transcript').dispatchEvent(new Event('input'));
+});
+
+function meetingInput() {
+  return {
+    date: $('mDate').value, type: $('mType').value, medium: $('mMedium').value,
+    persons: Array.from(document.querySelectorAll('#persons .chip.on')).map(c => c.textContent),
+    audio: $('mAudio').value.trim(), mom: $('mMom').value.trim()
+  };
+}
+
+function analyze() {
+  const m = meetingInput(), t = $('transcript').value.trim();
+  const msg = $('msg1'); msg.className = 'msg err';
+  if (!m.date) { msg.textContent = 'Date chuno.'; return; }
+  if (t.length < 200) { msg.textContent = 'Transcript daalo (kam se kam 200 characters).'; return; }
+  if (!m.persons.length && !confirm('Kaun-kaun tha, yeh nahi chuna. Phir bhi aage badhein?')) return;
+  $('btnAnalyze').disabled = true;
+  msg.className = 'msg'; msg.innerHTML = '<span class="spinner"></span>AI padh raha hai... lambi meeting mein 1-2 minute lag sakte hain.';
+  call('analyzeTranscript', Object.assign({}, m, { transcript: t }))
+    .then(r => { $('btnAnalyze').disabled = false; msg.textContent = ''; render(r); })
+    .catch(err => { $('btnAnalyze').disabled = false; msg.className = 'msg err'; msg.textContent = err.message || err; });
+}
+
+function render(r) {
+  RESULT = r;
+  $('rTitle').value = r.title || '';
+  $('rSummary').value = r.summary || '';
+  $('rTopics').value = (r.topics || []).join('; ');
+  TASKS = (r.tasks || []).map(t => Object.assign({ on: true }, t));
+  drawTasks();
+  const d = r.discussion_points || [];
+  $('discCard').classList.toggle('hidden', !d.length);
+  $('disc').innerHTML = d.map(x => '<li>' + esc(x) + '</li>').join('');
+  show(2);
+}
+
+function drawTasks() {
+  const P = CFG['People'], MON = CFG['Monitored By'];
+  $('tasks').innerHTML = TASKS.map((t, i) => `
+    <div class="task ${t.on ? '' : 'off'}" id="t${i}">
+      <div class="task-head">
+        <label style="margin:0;color:var(--ink)"><input type="checkbox" style="width:auto" ${t.on ? 'checked' : ''} onchange="upd(${i},'on',this.checked)">
+          <b>Kaam ${i + 1}</b>${t.deadline_estimated ? '<span class="est">deadline andaze se</span>' : ''}</label>
+        <button class="danger" onclick="delTask(${i})">hatao</button>
+      </div>
+      <label>Kaam *</label>
+      <textarea rows="2" oninput="upd(${i},'task',this.value)">${esc(t.task)}</textarea>
+      <div class="grid">
+        <div><label>Kiska kaam (Owner) *</label><select class="${t.person === 'TBD' ? 'tbd' : ''}" onchange="upd(${i},'person',this.value);this.classList.toggle('tbd',this.value==='TBD')">${opts(P, t.person)}</select></div>
+        <div><label>Support / saath mein</label><input value="${esc(t.support)}" oninput="upd(${i},'support',this.value)"></div>
+        <div><label>Deadline *</label><input type="date" value="${esc(t.deadline)}" onchange="upd(${i},'deadline',this.value)"></div>
+        <div><label>Priority</label><select onchange="upd(${i},'priority',this.value)">${opts(CFG['Priority'], t.priority)}</select></div>
+        <div><label>Assign kisne kiya</label><select onchange="upd(${i},'assigned_by',this.value)">${opts(P, t.assigned_by)}</select></div>
+        <div><label>Monitored By</label><select onchange="upd(${i},'monitored_by',this.value)">${opts(MON, t.monitored_by)}</select></div>
+        <div><label>Proof</label><select onchange="upd(${i},'proof',this.value)">${opts(CFG['Proof Type'], t.proof, true)}</select></div>
+        <div><label>Report Type</label><select onchange="upd(${i},'report_type',this.value)">${opts(CFG['Report Type'], t.report_type)}</select></div>
+      </div>
+      <label>Objective (kyun)</label>
+      <input value="${esc(t.objective)}" oninput="upd(${i},'objective',this.value)">
+    </div>`).join('');
+  const n = TASKS.filter(t => t.on).length;
+  $('taskCount').textContent = 'Kaam (' + n + ' save honge)';
+}
+function upd(i, k, v) { TASKS[i][k] = v; if (k === 'on') drawTasks(); else if (k === 'deadline') { TASKS[i].deadline_estimated = false; } }
+function delTask(i) { TASKS.splice(i, 1); drawTasks(); }
+function addTask() {
+  TASKS.push({ on: true, person: 'TBD', support: '', assigned_by: 'Krishan ji', task: '', objective: '', deadline: '',
+               deadline_estimated: false, priority: 'Medium', proof: '', report_type: 'On Completion', monitored_by: 'Krishan ji' });
+  drawTasks(); $('t' + (TASKS.length - 1)).scrollIntoView({ behavior: 'smooth' });
+}
+
+function save() {
+  const msg = $('msg2'); msg.className = 'msg err';
+  const chosen = TASKS.filter(t => t.on);
+  const bad = [];
+  TASKS.forEach((t, i) => { if (t.on && (!String(t.task).trim() || !t.deadline || !t.person)) bad.push(i + 1); });
+  if (bad.length) { msg.textContent = 'In kaamon mein Kaam/Owner/Deadline adhura hai: ' + bad.join(', '); return; }
+  const tbd = TASKS.map((t, i) => t.on && t.person === 'TBD' ? i + 1 : 0).filter(Boolean);
+  if (tbd.length && !confirm('Kaam ' + tbd.join(', ') + ' ka owner TBD hai. Aise hi save karein?')) return;
+  const m = meetingInput();
+  const payload = {
+    meeting: Object.assign(m, { title: $('rTitle').value.trim(), summary: $('rSummary').value.trim(),
+      topics: $('rTopics').value.split(';').map(s => s.trim()).filter(Boolean), discussion: (RESULT && RESULT.discussion_points) || [] }),
+    tasks: chosen
+  };
+  $('btnSave').disabled = true;
+  msg.className = 'msg'; msg.innerHTML = '<span class="spinner"></span>Sheet mein likh rahe hain...';
+  call('saveMeeting', payload)
+    .then(r => {
+      $('btnSave').disabled = false; msg.textContent = '';
+      $('doneBig').textContent = r.saved + ' kaam save hue';
+      $('doneText').innerHTML = 'Meeting ID: <b>' + esc(r.meetingId) + '</b>' + (r.first ? '<br>Task ID: ' + esc(r.first) + (r.last !== r.first ? ' se ' + esc(r.last) : '') : '') +
+        (r.skipped.length ? '<br><span style="color:var(--red)">Save nahi hue: kaam ' + r.skipped.join(', ') + '</span>' : '');
+      show(3);
+    })
+    .catch(err => { $('btnSave').disabled = false; msg.className = 'msg err'; msg.textContent = err.message || err; });
+}
+
+function reset() {
+  $('transcript').value = ''; $('files').value = ''; $('count').textContent = '0 characters';
+  $('mAudio').value = ''; $('mMom').value = '';
+  document.querySelectorAll('#persons .chip.on').forEach(c => c.classList.remove('on'));
+  TASKS = []; RESULT = null; show(1);
+}
+
+call('getConfig')
+  .then(init)
+  .catch(e => { $('msg1').className = 'msg err'; $('msg1').textContent = 'Lists load nahi hui: ' + (e.message || e); });
+</script>
+</body>
+</html>
