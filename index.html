@@ -136,7 +136,8 @@ function call(fn, arg) {
   if (!pin) { pin = prompt('Meeting AI ka access PIN daalo') || ''; if (!pin) return Promise.reject(new Error('PIN ke bina nahi chalega.')); store.set('mai_pin', pin); }
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                           body: JSON.stringify({ action: fn, pin: pin, data: arg || {} }) })
-    .then(r => r.json())
+    .catch(() => { throw new Error('Apps Script se jawab nahi mila. Deployment check karo: Code.gs mein doPost hai, New version deploy hua, Access = Anyone.'); })
+    .then(r => r.json().catch(() => { throw new Error('Apps Script ne JSON nahi diya. Naya Code.gs paste karke New version deploy karo.'); }))
     .then(j => {
       if (j.ok) return j.result;
       if (j.error === 'PIN') { store.del('mai_pin'); alert('PIN galat hai. Dobara daalo.'); return call(fn, arg); }
