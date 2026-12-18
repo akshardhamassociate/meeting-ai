@@ -223,13 +223,17 @@ function drawTasks() {
         <div><label>Support / saath mein</label><input value="${esc(t.support)}" oninput="upd(${i},'support',this.value)"></div>
         <div><label>Deadline *</label><input type="date" value="${esc(t.deadline)}" onchange="upd(${i},'deadline',this.value)"></div>
         <div><label>Priority</label><select onchange="upd(${i},'priority',this.value)">${opts(CFG['Priority'], t.priority)}</select></div>
-        <div><label>Assign kisne kiya</label><select onchange="upd(${i},'assigned_by',this.value)">${opts(P, t.assigned_by)}</select></div>
-        <div><label>Monitored By</label><select onchange="upd(${i},'monitored_by',this.value)">${opts(MON, t.monitored_by)}</select></div>
+        <div><label>Function *</label><select onchange="upd(${i},'function',this.value)">${opts(CFG['Function'] || [], t.function, true)}</select></div>
+        <div><label>Rock</label><select onchange="upd(${i},'rock',this.value)">${opts(CFG['Rock'] || [], t.rock, true)}</select></div>
+        <div><label>Assign kisne kiya</label><select onchange="upd(${i},'assigned_by',this.value)">${opts(CFG['Assigned By'] || P, t.assigned_by)}</select></div>
+        <div><label>Monitored By (khaali = Function se)</label><select onchange="upd(${i},'monitored_by',this.value)">${opts(MON, t.monitored_by, true)}</select></div>
         <div><label>Proof</label><select onchange="upd(${i},'proof',this.value)">${opts(CFG['Proof Type'], t.proof, true)}</select></div>
         <div><label>Report Type</label><select onchange="upd(${i},'report_type',this.value)">${opts(CFG['Report Type'], t.report_type)}</select></div>
       </div>
       <label>Objective (kyun)</label>
       <input value="${esc(t.objective)}" oninput="upd(${i},'objective',this.value)">
+      <label>Expected Result (kaam se kya hona chahiye)</label>
+      <input value="${esc(t.expected_result)}" oninput="upd(${i},'expected_result',this.value)">
     </div>`).join('');
   const n = TASKS.filter(t => t.on).length;
   $('taskCount').textContent = 'Kaam (' + n + ' save honge)';
@@ -237,8 +241,9 @@ function drawTasks() {
 function upd(i, k, v) { TASKS[i][k] = v; if (k === 'on') drawTasks(); else if (k === 'deadline') { TASKS[i].deadline_estimated = false; } }
 function delTask(i) { TASKS.splice(i, 1); drawTasks(); }
 function addTask() {
-  TASKS.push({ on: true, person: 'TBD', support: '', assigned_by: 'Krishan ji', task: '', objective: '', deadline: '',
-               deadline_estimated: false, priority: 'Medium', proof: '', report_type: 'On Completion', monitored_by: 'Krishan ji' });
+  TASKS.push({ on: true, person: 'TBD', support: '', assigned_by: 'Meeting', task: '', objective: '', deadline: '',
+               deadline_estimated: false, priority: 'Medium', proof: '', report_type: 'On Completion', monitored_by: '',
+               function: '', rock: '', expected_result: '' });
   drawTasks(); $('t' + (TASKS.length - 1)).scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -246,8 +251,8 @@ function save() {
   const msg = $('msg2'); msg.className = 'msg err';
   const chosen = TASKS.filter(t => t.on);
   const bad = [];
-  TASKS.forEach((t, i) => { if (t.on && (!String(t.task).trim() || !t.deadline || !t.person)) bad.push(i + 1); });
-  if (bad.length) { msg.textContent = 'In kaamon mein Kaam/Owner/Deadline adhura hai: ' + bad.join(', '); return; }
+  TASKS.forEach((t, i) => { if (t.on && (!String(t.task).trim() || !t.deadline || !t.person || !t.function)) bad.push(i + 1); });
+  if (bad.length) { msg.textContent = 'In kaamon mein Kaam/Owner/Deadline/Function adhura hai: ' + bad.join(', '); return; }
   const tbd = TASKS.map((t, i) => t.on && t.person === 'TBD' ? i + 1 : 0).filter(Boolean);
   if (tbd.length && !confirm('Kaam ' + tbd.join(', ') + ' ka owner TBD hai. Aise hi save karein?')) return;
   const m = meetingInput();
